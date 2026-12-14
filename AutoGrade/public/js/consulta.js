@@ -105,11 +105,11 @@ function renderConsultaGrid(body, discs) {
       h += '<div class="cg-cell">';
       items.forEach(function(d) {
         var color = CONSULTA_COLORS[colorIdx[d.code] || 0];
-        var titleText = d.name + '\n' + d.code + ' — ' + d.course + '\nSala: ' + d.room + '\n' +
+        var titleText = d.name + '\n' + (d.sigla || d.code) + (d.turma ? ' · ' + d.turma : '') + ' — ' + d.course + (d.professor ? '\n' + d.professor : '') + '\nSala: ' + d.room + '\n' +
           d.schedule.map(function(s) { return s.day + ' ' + s.start + '-' + s.end; }).join(', ');
         h += '<div class="cg-ev" style="background:' + color + '18;border-left-color:' + color + ';color:' + color + ';" title="' + cEsc(titleText) + '">' +
           '<div class="cg-ev-name">' + cEsc(d.name) + '</div>' +
-          '<div class="cg-ev-meta">' + cEsc(d.code) + ' · ' + cEsc(d.room) + '</div></div>';
+          '<div class="cg-ev-meta">' + cEsc(d.sigla || d.code) + ' · ' + cEsc(d.room) + '</div></div>';
       });
       h += '</div>';
     });
@@ -122,7 +122,7 @@ function renderConsultaGrid(body, discs) {
     h += '<div style="margin-top:16px;padding:12px 14px;background:rgba(251,191,36,.05);border:1px solid rgba(251,191,36,.12);border-radius:9px;">';
     h += '<div style="font-size:.72rem;font-weight:700;color:#fbbf24;margin-bottom:6px;">⚠ ' + noSched.length + ' disciplina(s) sem horário definido</div>';
     noSched.forEach(function(d) {
-      h += '<div style="font-size:.65rem;color:#7a82a0;margin-bottom:2px;">• <span style="color:#e8eaf0;">' + cEsc(d.name) + '</span> <span style="opacity:.6;">(' + cEsc(d.code) + ' — ' + cEsc(d.course) + ')</span></div>';
+      h += '<div style="font-size:.65rem;color:#7a82a0;margin-bottom:2px;">• <span style="color:#e8eaf0;">' + cEsc(d.name) + '</span> <span style="opacity:.6;">(' + cEsc(d.sigla || d.code) + ' — ' + cEsc(d.course) + ')</span></div>';
     });
     h += '</div>';
   }
@@ -155,7 +155,7 @@ function renderConsultaTable(body, discs) {
       : '<span style="color:#7a82a0;font-style:italic;">Sem horário</span>';
     var shift = getDiscShift(d);
     var shiftLabel = shift === 'manha' ? 'Manhã' : shift === 'tarde' ? 'Tarde' : shift === 'noite' ? 'Noite' : '';
-    h += '<tr><td><span class="ct-code">' + cEsc(d.code) + '</span></td>' +
+    h += '<tr><td><span class="ct-code">' + cEsc(d.sigla || d.code) + '</span></td>' +
       '<td><span class="ct-name">' + cEsc(d.name) + '</span></td>' +
       '<td><span class="ct-tag ct-course-tag">' + cEsc(d.course) + '</span></td>' +
       '<td>' + (d.period && d.period !== '?' ? '<span class="ct-tag ct-period-tag">' + cEsc(d.period) + '</span>' : '—') + '</td>' +
@@ -197,7 +197,7 @@ function renderConsultaPDF(body, discs) {
     if(p === 'Opt.' || p === 'Optativa' || p === 'Optativas') return 'DISCIPLINAS OPTATIVAS';
     if(p === 'Extra' || p === 'Fora de Período') return 'DISCIPLINAS FORA DO PERÍODO';
     if(!p || p === '?') return 'SEM PERÍODO DEFINIDO';
-    return p.replace(/^(\d+)/, '$1º PERÍODO');
+    return p.replace(/^(\d+)\s*º?/, '$1º PERÍODO');
   }
 
   function periodOrder(p) {
@@ -227,6 +227,7 @@ function renderConsultaPDF(body, discs) {
       h += '<th class="cpdf-th-pre">PRÉ-REQ</th>';
       h += '<th class="cpdf-th-num">VAGAS</th>';
       h += '<th class="cpdf-th-room">SALA</th>';
+      h += '<th class="cpdf-th-prof">PROFESSOR</th>';
       usedDays.forEach(function(day) {
         h += '<th class="cpdf-th-day">' + (DAY_HDR[day]||day) + '</th>';
       });
@@ -237,13 +238,14 @@ function renderConsultaPDF(body, discs) {
         if(d.schedule) d.schedule.forEach(function(s){ byDay[s.day] = s; });
         var hasClass = d.schedule && d.schedule.length > 0;
         h += '<tr class="cpdf-row' + (ri%2===1?' cpdf-row-alt':'') + '">';
-        h += '<td class="cpdf-td-code">' + cEsc(d.code) + '</td>';
+        h += '<td class="cpdf-td-code">' + cEsc(d.sigla || d.code) + (d.turma ? '<br><span style="opacity:.55;font-weight:400">' + cEsc(d.turma) + '</span>' : '') + '</td>';
         h += '<td class="cpdf-td-name">' + cEsc(d.name) + '</td>';
         h += '<td class="cpdf-td-num">' + (d.ct||'—') + '</td>';
         h += '<td class="cpdf-td-num">' + (d.ch||'—') + '</td>';
         h += '<td class="cpdf-td-pre">' + cEsc(d.prereq||'—') + '</td>';
         h += '<td class="cpdf-td-num">' + (d.vagas||'—') + '</td>';
-        h += '<td class="cpdf-td-room">' + cEsc(d.room||'?') + '</td>';
+        h += '<td class="cpdf-td-room">' + cEsc(d.room||'?') + '</td>' +
+          '<td class="cpdf-td-prof">' + cEsc(d.professor||'') + '</td>';
         usedDays.forEach(function(day) {
           var s = byDay[day];
           if(s) {
@@ -287,7 +289,7 @@ function renderConsulta() {
 
   var filtered = discs.filter(function(d) {
     if(search) {
-      var haystack = ((d.courses || [d.course]).join(' ') + ' ' + d.name + ' ' + d.code).toLowerCase();
+      var haystack = ((d.courses || [d.course]).join(' ') + ' ' + d.name + ' ' + (d.sigla || d.code) + ' ' + (d.professor || '')).toLowerCase();
       if(haystack.indexOf(search) === -1) return false;
     }
     if(courseFilter !== 'all') {

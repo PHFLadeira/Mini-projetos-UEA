@@ -1,0 +1,18 @@
+{
+  "semestre": "2027/1",
+  "cursos": [
+    { "arquivo": "eletrica.pdf",            "curso": "Eng. Elétrica",          "chave": "EEL", "codigo": "EST09METD" },
+    {
+      "arquivo": "mecanica.pdf",            "curso": "Eng. Mecânica",          "chave": "EMC", "codigo": "EST10MMCD",
+      "notas": {
+        "ESTBAS014": "Turma compartilhada com Eng. Naval",
+        "ESTBAS015": "Turma compartilhada com Eng. Elétrica",
+        "ESTEMT003": "Compartilhada com a turma de Eng. de Controle e Automação",
+        "ESTEME004": "Compartilhada com a turma de Eng. Elétrica"
+      }
+    },
+    { "arquivo": "quimica.pdf",             "curso": "Eng. Química",           "chave": "EQM", "codigo": "EST14MQMD" },
+    { "arquivo": "sistemas-informacao.pdf", "curso": "Sistemas de Informação", "chave": "SI",  "codigo": "EST31MSII" },
+    { "arquivo": "lic-computacao.pdf",      "curso": "Lic. Computação",        "chave": "LIC", "codigo": "EST28MLV" }
+  ]
+}

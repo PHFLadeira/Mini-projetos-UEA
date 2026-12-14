@@ -29,7 +29,18 @@ function gfSave() {
 }
 window.save = gfSave;
 
+// Versão dos dados de horário. Ao TROCAR os horários do semestre (novos PDFs /
+// disciplines.json), mude este valor: o navegador de quem já usou o site descarta
+// os horários antigos guardados (disciplinas, seleção, prioridades, cores).
+var GF_DATA_EPOCH = '2027-1-turmas';
+
 function loadSaved() {
+  try {
+    if(localStorage.getItem('gf_epoch') !== GF_DATA_EPOCH) {
+      ['gf_d','gf_s','gf_p','gf_c'].forEach(function(k){ localStorage.removeItem(k); });
+      localStorage.setItem('gf_epoch', GF_DATA_EPOCH);
+    }
+  } catch(e) {}
   try {
     var d = localStorage.getItem('gf_d'); if(d) S.disciplines = JSON.parse(d);
     var s = localStorage.getItem('gf_s'); if(s) S.selected = JSON.parse(s);
@@ -48,6 +59,13 @@ function getShift(t) {
   if(h < 13) return 'manha';
   if(h < 18) return 'tarde';
   return 'noite';
+}
+
+// `code` = chave única da turma (ex.: "ESTBAS001~EEL"); `sigla` = código real da disciplina.
+// Disciplinas digitadas à mão ou lidas do navegador não têm `sigla`: o próprio `code` é o código.
+function gfSigla(d) { return d.sigla || d.code; }
+function gfLabel(d) {
+  return gfSigla(d) + (d.turma ? ' · ' + d.turma : '');
 }
 
 function selDiscs() {
@@ -734,7 +752,8 @@ function renderDiscList() {
   if(search) {
     discs = discs.filter(function(d){
       return d.name.toLowerCase().indexOf(search) !== -1 ||
-             d.code.toLowerCase().indexOf(search) !== -1 ||
+             gfSigla(d).toLowerCase().indexOf(search) !== -1 ||
+             (d.professor && d.professor.toLowerCase().indexOf(search) !== -1) ||
              d.course.toLowerCase().indexOf(search) !== -1 ||
              (d.period && d.period.toLowerCase().indexOf(search) !== -1);
     });
@@ -791,7 +810,8 @@ function renderDiscList() {
         '<div style="flex:1;min-width:0;">' +
           '<div class="disc-name">' + (hasCf ? '! ' : '') + gfEscHtml(d.name) + '</div>' +
           '<div class="disc-meta">' +
-            '<span class="dtag">' + gfEscHtml(d.code) + '</span>' +
+            '<span class="dtag">' + gfEscHtml(gfSigla(d)) + '</span>' +
+            (d.turma ? '<span class="dtag">' + gfEscHtml(d.turma) + '</span>' : '') +
             (function(){
               if(!d.period || d.period === '?') return '';
               if(d.period === 'Optativa') return '<span class="dtag" style="background:rgba(251,191,36,.15);color:#fbbf24;">Optativa</span>';
@@ -802,6 +822,7 @@ function renderDiscList() {
             (d.room !== '?' ? '<span class="dtag">' + gfEscHtml(d.room) + '</span>' : '') +
             '<span class="dtag' + (d.schedule.length ? ' dtag-g' : '') + '">' + (shiftLabel ? shiftLabel + ' - ' : '') + gfEscHtml(schedText) + '</span>' +
             (d.prereq ? '<span class="dtag dtag-y">Req: ' + gfEscHtml(d.prereq) + '</span>' : '') +
+            (d.professor ? '<span class="dtag">' + gfEscHtml(d.professor) + '</span>' : '') +
             (wouldExceed ? '<span class="dtag dtag-y">Excede CH max.</span>' : '') +
           '</div>' +
         '</div>';
@@ -987,7 +1008,7 @@ function renderGrade() {
         } else {
           var words = d.name.split(' '); ev.textContent = words.slice(0, 3).join(' ');
         }
-        ev.title = d.name + '\n' + d.code + '\n' + d.schedule.filter(function(s){ return s.day===day; }).map(function(s){ return s.start+'-'+s.end; }).join(', ') + '\nSala: ' + d.room;
+        ev.title = d.name + '\n' + gfLabel(d) + (d.professor ? '\n' + d.professor : '') + '\n' + d.schedule.filter(function(s){ return s.day===day; }).map(function(s){ return s.start+'-'+s.end; }).join(', ') + '\nSala: ' + d.room;
         (function(disc){ ev.onclick = function(e){ e.stopPropagation(); showDetail(disc); }; })(d);
         cell.appendChild(ev);
       });
@@ -1024,9 +1045,9 @@ function renderConflictsList() {
     var pb = S.priorities[cf.b.code] || 'med';
     var overText = cf.over.map(function(o){ return '<b>' + o.day + '</b>: ' + o.timeA + ' vs ' + o.timeB; }).join('<br/>');
     var card = document.createElement('div'); card.className = 'cf-card';
-    card.innerHTML = '<h4>Conflito: ' + gfEscHtml(cf.a.name) + ' x ' + gfEscHtml(cf.b.name) + '</h4>' +
+    card.innerHTML = '<h4>Conflito: ' + gfEscHtml(cf.a.name) + ' (' + gfEscHtml(cf.a.course) + ') x ' + gfEscHtml(cf.b.name) + ' (' + gfEscHtml(cf.b.course) + ')</h4>' +
       '<p>Sobreposicao em:<br/>' + overText + '</p>' +
-      '<p style="margin-top:6px;font-size:11px;opacity:.7;">Prioridade: ' + cf.a.code + ' = ' + pa + ' / ' + cf.b.code + ' = ' + pb + '</p>' +
+      '<p style="margin-top:6px;font-size:11px;opacity:.7;">Prioridade: ' + gfLabel(cf.a) + ' = ' + pa + ' / ' + gfLabel(cf.b) + ' = ' + pb + '</p>' +
       '<div class="cf-actions">' +
         '<button class="btn btn-r btn-xs" onclick="removeDisc(\'' + cf.b.code + '\')">Remover ' + gfEscHtml(cf.b.name.split(' ')[0]) + '</button>' +
         '<button class="btn btn-r btn-xs" onclick="removeDisc(\'' + cf.a.code + '\')">Remover ' + gfEscHtml(cf.a.name.split(' ')[0]) + '</button>' +
@@ -1058,7 +1079,7 @@ function renderListView() {
     var hasCf = S.conflicts.some(function(c){ return c.a.code === d.code || c.b.code === d.code; });
     var sched = d.schedule.map(function(s){ return s.day + ' ' + s.start; }).join(', ') || '-';
     var tr = document.createElement('tr');
-    tr.innerHTML = '<td><code style="font-size:11px;color:var(--text2)">' + gfEscHtml(d.code) + '</code></td>' +
+    tr.innerHTML = '<td><code style="font-size:11px;color:var(--text2)">' + gfEscHtml(gfLabel(d)) + '</code></td>' +
       '<td style="font-weight:500">' + (hasCf ? '! ' : '') + gfEscHtml(d.name) + '</td>' +
       '<td style="color:var(--text2)">' + gfEscHtml(d.course) + '</td>' +
       '<td>' + d.ch + '</td><td>' + gfEscHtml(d.period || '?') + '</td>' +
@@ -1095,11 +1116,14 @@ function showDetail(d) {
   setText('modal-title', d.name);
   var body = document.getElementById('modal-body');
   if(body) {
-    body.innerHTML = '<b>' + gfEscHtml(d.code) + '</b> - ' + gfEscHtml(d.course) + ' - ' + gfEscHtml(d.period || '?') + ' periodo<br/>' +
+    body.innerHTML = '<b>' + gfEscHtml(gfSigla(d)) + '</b> - ' + gfEscHtml(d.course) + ' - ' + gfEscHtml(d.period || '?') + ' periodo' +
+      (d.turma ? ' - turma ' + gfEscHtml(d.turma) : '') + '<br/>' +
+      (d.professor ? 'Professor: ' + gfEscHtml(d.professor) + '<br/>' : '') +
       'CH: ' + d.ch + ' h/a - CT: ' + (d.ct || '?') + ' - Vagas: ' + (d.vagas || '?') + '<br/>' +
       'Sala: ' + gfEscHtml(d.room) + '<br/>' +
       (d.prereq ? 'Pre-req: <code style="font-size:11px;background:var(--bg3);padding:1px 4px;border-radius:3px;">' + gfEscHtml(d.prereq) + '</code><br/>' : '') +
-      'Horario: ' + (d.schedule.map(function(s){ return s.day+' '+s.start+'-'+s.end; }).join(' / ') || 'A definir');
+      'Horario: ' + (d.schedule.map(function(s){ return s.day+' '+s.start+'-'+s.end; }).join(' / ') || 'A definir') +
+      (d.obs ? '<br/><i>' + gfEscHtml(d.obs) + '</i>' : '');
   }
   var acts = document.getElementById('modal-acts');
   if(acts) {

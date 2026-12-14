@@ -19,14 +19,20 @@ function getEnrolledSubjects() {
 }
 window.getEnrolledSubjects = getEnrolledSubjects;
 
-// procura horário/sala da disciplina nos PDFs já carregados no Montador
+// procura horário/sala da disciplina nos PDFs já carregados no Montador.
+// Uma matéria pode ter várias turmas (e de outros cursos): usa a do seu curso, se existir.
 function _matSchedule(code) {
-  if (!window.S || !S.disciplines || !code) return null;
-  var d = S.disciplines.find(function (x) {
-    return x.code && x.code.toUpperCase() === code.toUpperCase();
-  });
-  if (!d || !d.schedule || !d.schedule.length) return d && d.room && d.room !== '?' ? { room: d.room, slots: [] } : null;
-  return { room: d.room && d.room !== '?' ? d.room : '', slots: d.schedule };
+  if (typeof pickSection !== 'function' || !code) return null;
+  var d = pickSection(code);
+  if (!d) return null;
+  var total = gfSections(code).length;
+  return {
+    slots: (d.schedule && d.schedule.length) ? d.schedule : [],
+    room: d.room && d.room !== '?' ? d.room : '',
+    course: d.course !== gradeCourseName() ? d.course : '',
+    turma: d.turma || '',
+    others: total - 1
+  };
 }
 
 function updateMatriculadasBadge() {
@@ -92,6 +98,8 @@ function renderMatriculadas() {
         return _matEsc(s.day) + ' ' + _matEsc(s.start) + (s.end && s.end !== s.start ? '–' + _matEsc(s.end) : '');
       }).join(' · ');
       if (sc.room) schedLine += '  ·  Sala ' + _matEsc(sc.room);
+      if (sc.course) schedLine += '  ·  ' + _matEsc(sc.course);
+      if (sc.others > 0) schedLine += '  ·  +' + sc.others + ' turma(s)';
     }
 
     html +=

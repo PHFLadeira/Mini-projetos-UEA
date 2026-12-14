@@ -99,6 +99,36 @@ function escAvail(s) {
   return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
 }
 
+// ── Turmas: um mesmo código de disciplina pode ter várias turmas / cursos ─────
+// (S.disciplines tem UMA linha por turma; `code` é a chave da turma, `sigla` o código da matéria)
+function gradeCourseName() {
+  return window.G === 'CMP_2018' ? 'Eng. Computação' : 'Eng. Controle e Automação';
+}
+function gfSections(sigla) {
+  var u = String(sigla || '').toUpperCase();
+  if(!u || !window.S || !S.disciplines) return [];
+  return S.disciplines.filter(function(d) {
+    return String(d.sigla || d.code || '').toUpperCase() === u;
+  });
+}
+function secHasSched(d) { return !!(d && d.schedule && d.schedule.length); }
+// ordem de preferência: turma já escolhida > turmas do curso do aluno > demais; com horário primeiro
+function rankSections(sigla, ignoreSel) {
+  var mine = gradeCourseName();
+  return gfSections(sigla).slice().sort(function(a, b) {
+    var sa = (!ignoreSel && S.selected && S.selected[a.code]) ? 0 : 1, sb = (!ignoreSel && S.selected && S.selected[b.code]) ? 0 : 1;
+    if(sa !== sb) return sa - sb;
+    var ca = a.course === mine ? 0 : 1, cb = b.course === mine ? 0 : 1;
+    if(ca !== cb) return ca - cb;
+    return (secHasSched(a) ? 0 : 1) - (secHasSched(b) ? 0 : 1);
+  });
+}
+function pickSection(sigla) { return rankSections(sigla)[0] || null; }
+window.gfSections = gfSections;
+window.pickSection = pickSection;
+window.rankSections = rankSections;
+window.gradeCourseName = gradeCourseName;
+
 // ── Render available subjects sidebar in GradeFlow tab ───────────────
 function renderAvailableSidebar() {
   var list = document.getElementById('avail-list');
@@ -132,11 +162,10 @@ function renderAvailableSidebar() {
     list.appendChild(div);
 
     subs.forEach(function(sub) {
-      var found = gfDiscs.find(function(d) {
-        return d.code && sub.code && d.code.toUpperCase() === sub.code.toUpperCase();
-      });
-      var hasSched = found && found.schedule && found.schedule.length > 0;
-      var isAdded = window.S && window.S.selected && window.S.selected[sub.code];
+      var found = pickSection(sub.code);
+      var sections = gfSections(sub.code);
+      var hasSched = secHasSched(found);
+      var isAdded = !!(found && window.S && window.S.selected && window.S.selected[found.code]);
       if(hasSched) totalWithSched++;
 
       var el = document.createElement('div');
@@ -153,6 +182,8 @@ function renderAvailableSidebar() {
           '<div class="avail-meta">' +
             '<span class="avail-tag t-per">' + sub.period + 'º</span>' +
             '<span class="avail-tag">' + sub.code + '</span>' +
+            (found && found.course !== gradeCourseName() ? '<span class="avail-tag" title="Turma de outro curso">' + escAvail(found.course) + '</span>' : '') +
+            (sections.length > 1 ? '<span class="avail-tag" title="Outras turmas desta matéria na aba Disciplinas">+' + (sections.length - 1) + ' turma(s)</span>' : '') +
             (hasSched
               ? '<span class="avail-tag t-sched">' + escAvail(schedText) + '</span>'
               : '<span class="avail-tag t-none">Sem horário</span>') +
@@ -165,9 +196,9 @@ function renderAvailableSidebar() {
           return;
         }
         if(isAdded) {
-          if(typeof window.removeDisc === 'function') window.removeDisc(sub.code);
+          if(typeof window.removeDisc === 'function') window.removeDisc(found.code);
         } else {
-          if(typeof window.toggleDisc === 'function') window.toggleDisc(sub.code);
+          if(typeof window.toggleDisc === 'function') window.toggleDisc(found.code);
         }
         setTimeout(renderAvailableSidebar, 50);
       };
@@ -190,9 +221,7 @@ function updateBridgeBar() {
   }
   var gfDiscs = (window.S && window.S.disciplines) ? window.S.disciplines : [];
   var withSched = available.filter(function(sub) {
-    return gfDiscs.some(function(d) {
-      return d.code && sub.code && d.code.toUpperCase() === sub.code.toUpperCase() && d.schedule && d.schedule.length > 0;
-    });
+    return gfSections(sub.code).some(secHasSched);
   });
   if(autoBtn) {
     if(withSched.length > 0) autoBtn.classList.remove('hidden');
@@ -206,9 +235,7 @@ function updateSmartBadge() {
   var available = getAvailableSubjects();
   var gfDiscs = (window.S && window.S.disciplines) ? window.S.disciplines : [];
   var withSched = available.filter(function(sub) {
-    return gfDiscs.some(function(d) {
-      return d.code && sub.code && d.code.toUpperCase() === sub.code.toUpperCase() && d.schedule && d.schedule.length > 0;
-    });
+    return gfSections(sub.code).some(secHasSched);
   });
   var smartBtn = document.getElementById('smart-btn');
   var smartCnt = document.getElementById('smart-cnt');
@@ -279,14 +306,15 @@ window.autoSchedule = function() {
     return true;
   }
 
+  // Cada matéria pode ter várias turmas (e de cursos diferentes): guardamos todas as que passam
+  // nos filtros, da mais adequada para a menos, e o laço abaixo usa a primeira sem conflito.
   var candidates = [], noSched = [], filteredOut = [];
   available.forEach(function(sub) {
-    var disc = gfDiscs.find(function(d) {
-      return d.code && sub.code && d.code.toUpperCase() === sub.code.toUpperCase();
-    });
-    if(!disc || !disc.schedule || !disc.schedule.length) { noSched.push(sub); return; }
-    if(!fitsFilters(disc)) { filteredOut.push({ sub: sub, disc: disc }); return; }
-    candidates.push({ sub: sub, disc: disc });
+    var withTimes = rankSections(sub.code, true).filter(secHasSched);
+    if(!withTimes.length) { noSched.push(sub); return; }
+    var options = withTimes.filter(fitsFilters);
+    if(!options.length) { filteredOut.push({ sub: sub, disc: withTimes[0] }); return; }
+    candidates.push({ sub: sub, disc: options[0], options: options });
   });
 
   if(!candidates.length) {
@@ -327,13 +355,15 @@ window.autoSchedule = function() {
 
   var scheduled = [], skippedConflict = [], skippedCH = [], totalCH = 0;
   for(var ci = 0; ci < candidates.length; ci++) {
-    var sub = candidates[ci].sub, disc = candidates[ci].disc;
-    if(hasConflict(disc)) {
-      skippedConflict.push({ sub: sub, disc: disc });
+    var sub = candidates[ci].sub, opts = candidates[ci].options;
+    var free = opts.filter(function(o){ return !hasConflict(o); });
+    if(!free.length) {
+      skippedConflict.push({ sub: sub, disc: opts[0] });
       continue;
     }
-    if(totalCH + (disc.ch || 0) > chMax) {
-      skippedCH.push({ sub: sub, disc: disc });
+    var disc = free.find(function(o){ return totalCH + (o.ch || 0) <= chMax; });
+    if(!disc) {
+      skippedCH.push({ sub: sub, disc: free[0] });
       continue;
     }
     window.S.colorMap[disc.code] = Object.keys(window.S.colorMap).length % 10;

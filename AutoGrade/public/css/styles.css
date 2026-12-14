@@ -510,6 +510,7 @@ body.color-mono .period-head{color:#e8eaf0!important;border-color:rgba(255,255,2
 .cpdf-th-num{width:36px;text-align:center;}
 .cpdf-th-pre{min-width:90px;}
 .cpdf-th-room{min-width:55px;}
+.cpdf-th-prof{min-width:150px;}
 .cpdf-th-day{width:64px;text-align:center;}
 .cpdf-row td{border-bottom:1px solid rgba(255,255,255,.04);vertical-align:middle;padding:6px 8px;}
 .cpdf-row-alt td{background:rgba(255,255,255,.015);}
@@ -519,6 +520,7 @@ body.color-mono .period-head{color:#e8eaf0!important;border-color:rgba(255,255,2
 .cpdf-td-num{text-align:center;color:#7a82a0;font-size:.62rem;}
 .cpdf-td-pre{font-family:monospace;font-size:.58rem;color:#7a82a0;}
 .cpdf-td-room{font-size:.62rem;color:#7a82a0;white-space:nowrap;}
+.cpdf-td-prof{font-size:.6rem;color:#9aa0bd;}
 .cpdf-td-day{text-align:center;color:#7a82a0;font-size:.58rem;line-height:1.4;padding:4px 6px !important;}
 .cpdf-td-day.cpdf-active{color:#e8eaf0;background:rgba(79,142,247,.08);font-weight:600;font-size:.6rem;}
 
