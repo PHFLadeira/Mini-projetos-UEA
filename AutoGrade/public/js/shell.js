@@ -107,8 +107,16 @@ function gradeCourseName() {
 function gfSections(sigla) {
   var u = String(sigla || '').toUpperCase();
   if(!u || !window.S || !S.disciplines) return [];
-  return S.disciplines.filter(function(d) {
+  var exact = S.disciplines.filter(function(d) {
     return String(d.sigla || d.code || '').toUpperCase() === u;
+  });
+  if(exact.length) return exact;
+  // sem a sigla exata: aceita siglas equivalentes da mesma disciplina (ex.: ESTEBAS004 ≈ ESTBAS004)
+  var map = window.G === 'CMP_2018' ? window.CM_CMP : (window.G === '2023' ? window.CM_2023 : window.CM);
+  var id = map && map[u];
+  if(!id) return [];
+  return S.disciplines.filter(function(d) {
+    return map[String(d.sigla || d.code || '').toUpperCase()] === id;
   });
 }
 function secHasSched(d) { return !!(d && d.schedule && d.schedule.length); }

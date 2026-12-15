@@ -8,8 +8,8 @@ Uso:
     python tools/build_horarios.py horarios-fontes/2027_1
     python tools/build_horarios.py horarios-fontes/2027_1 --relatorio relatorio.md
 
-Cada pasta de semestre tem os PDFs e um cursos.json (veja horarios-fontes/2027_1).
-Para incluir um curso novo: copie o PDF para a pasta e acrescente uma linha em cursos.json.
+Cada pasta de semestre tem os PDFs (ou planilhas .xlsx) e um cursos.json (veja horarios-fontes/2027_1).
+Para incluir um curso novo: copie o arquivo para a pasta e acrescente uma linha em cursos.json.
 
 Modelo de dados: UMA LINHA POR TURMA.
   code   chave única da turma  ("ESTBAS001~EEL", "ESTEEL0714~EEL~2")
@@ -17,7 +17,7 @@ Modelo de dados: UMA LINHA POR TURMA.
 Disciplinas com a mesma sigla em cursos diferentes (ou em turmas diferentes do mesmo
 curso) viram linhas separadas, cada uma com seu próprio horário.
 
-Requer: pip install pdfplumber
+Requer: pip install pdfplumber openpyxl   (openpyxl só é usado para arquivos .xlsx)
 """
 import argparse
 import json
@@ -286,6 +286,100 @@ def read_pdf(path, cfg, avisos):
     return rows
 
 
+def read_xlsx(path, cfg, avisos):
+    """Planilha .xlsx exportada do Lyceum: mesmo layout do PDF, mas lida célula a célula."""
+    import openpyxl
+    wb = openpyxl.load_workbook(path)
+    ws = next((w for w in wb.worksheets if any(
+        up(str(c.value)) in ('SIGLA', 'CODIGO') for row in w.iter_rows(max_row=30) for c in row if c.value)), wb.worksheets[0])
+
+    # células mescladas na vertical (turno, currículo, grade, turma...) repetem o valor em todas as linhas
+    merged = {}
+    for rng in ws.merged_cells.ranges:
+        if rng.min_col == rng.max_col and rng.max_row > rng.min_row:
+            v = ws.cell(rng.min_row, rng.min_col).value
+            for r in range(rng.min_row, rng.max_row + 1):
+                merged[(r, rng.min_col)] = v
+
+    def val(r, c, fill=True):
+        v = merged.get((r, c), ws.cell(r, c).value) if fill else ws.cell(r, c).value
+        if v is None:
+            return ''
+        if isinstance(v, float) and v == int(v):
+            v = int(v)
+        return clean(str(v))
+
+    rows = []
+    period, sec = '?', 0
+    cols = None         # nome -> nº da coluna (do último cabeçalho)
+    daycols = {}
+    for r in range(1, ws.max_row + 1):
+        first = val(r, 1, False)
+        kind = is_title_cell(first) if first and not val(r, 6, False) else ''
+        if kind:
+            period, sec = period_label(kind, first), sec + 1
+            continue
+        labels = {c: up(val(r, c, False)) for c in range(1, ws.max_column + 1) if val(r, c, False)}
+        if ('SIGLA' in labels.values() or 'CODIGO' in labels.values()) and 'DISCIPLINA' in labels.values():
+            cols = {}
+            for c, u in labels.items():
+                if u.startswith('TURMA'): cols['turma'] = c
+                elif u.startswith('TURNO'): cols['turno'] = c
+                elif u.startswith('CURR'): cols['curriculo'] = c
+                elif u.startswith('GRADE'): cols['grade'] = c
+                elif u in ('SIGLA', 'CODIGO'): cols['sigla'] = c
+                elif u == 'DISCIPLINA': cols['disc'] = c
+                elif u == 'CT': cols['ct'] = c
+                elif u.startswith('CH'): cols['ch'] = c
+                elif 'REQUISITO' in u: cols['prereq'] = c
+                elif u.startswith('VAGA'): cols['vagas'] = c
+                elif u == 'SALA': cols['sala'] = c
+                elif 'LYCEUM' in u: cols['lyceum'] = c
+            continue
+        if cols is not None and ('NOME' in labels.values() or sum(1 for u in labels.values() if DAY_RX.match(u)) >= 3):
+            daycols = {}
+            for c, u in labels.items():
+                m = DAY_RX.match(u)
+                if m: daycols[DAYS[int(m.group(1)) - 2]] = c
+                elif u.startswith('SAB'): daycols['Sáb'] = c
+                elif u in ('NOME', 'OBSERVACAO'): cols['prof'] = c
+                elif 'LYCEUM' in u: cols['lyceum'] = c
+            if 'prof' not in cols and 'lyceum' in cols:      # sub-cabeçalho sem 'NOME' (optativas)
+                cols['prof'] = cols['lyceum'] + 1
+            continue
+        if cols is None or not SIGLA_RX.fullmatch(val(r, cols['sigla'])) or not val(r, cols['disc']):
+            continue
+
+        schedule, bad = [], []
+        for d in DAYS:
+            if d in daycols:
+                cell = str(ws.cell(r, daycols[d]).value or '')
+                if ';' in cell:          # digitação: '09;10' no lugar de '09:10'
+                    avisos.append(f'{cfg["curso"]} {val(r, cols["sigla"])}: horário "{clean(cell)}" com ";" no lugar de ":" — interpretado como {clean(cell.replace(";", ":"))}')
+                    cell = cell.replace(';', ':')
+                times, unknown = parse_times(cell)
+                for a, b in times:
+                    schedule.append({'day': d, 'start': a, 'end': b})
+                if unknown:
+                    bad.append(f'{d}: "{unknown}"')
+        prereq = val(r, cols['prereq']) if 'prereq' in cols else ''
+        disc, obs = val(r, cols['disc']), []
+        mres = re.search(r'\(([^)]*RESERVA[^)]*)\)', disc, re.I)
+        if mres:
+            obs.append(clean(mres.group(1)).capitalize())
+            disc = clean(disc.replace(mres.group(0), ''))
+        rows.append({
+            'sigla': val(r, cols['sigla']), 'disciplina': disc,
+            'ct_raw': val(r, cols['ct']), 'ch_raw': val(r, cols['ch']),
+            'prereq': prereq, 'vagas_raw': val(r, cols['vagas']), 'sala': val(r, cols['sala']),
+            'professor': val(r, cols['prof']), 'lyceum': val(r, cols['lyceum']),
+            'schedule': schedule, 'periodo': period, 'pag': 1,
+            'reserva': False, 'obs': obs, '_sec': sec, '_bad': bad,
+            '_ctx': {k: val(r, cols[k]) for k in CTX_KEYS},
+        })
+    return rows
+
+
 # ───────────────────────── pós-processamento ─────────────────────────
 
 def fill_turma(grp):
@@ -368,13 +462,18 @@ def build_entries(rows, cfg, avisos):
             suffix = r['turma'] if r['turma'] and r['turma'] != first_turma[base] else f'turma {n}'
             name = f'{name} ({suffix})'
 
-        prereq = r['prereq']
+        prereq = re.sub(r'\b([A-Z]{3,})\s+(\d{3})\b', r'\1\2', r['prereq'])    # 'ESTEMA 701' -> 'ESTEMA701'
         if set(prereq) <= set('*') or prereq == '-':
             if prereq.startswith('*'):
                 avisos.append(f'{curso} {sigla}: pré-requisito veio como "{prereq}" no PDF — deixado em branco')
             prereq = ''
         room = r['sala']
-        room = '?' if (not room or room in ('-',) or up(room) == 'SEM SALA') else room.replace(' ', '')
+        if not room or room in ('-',) or up(room) == 'SEM SALA':
+            room = '?'
+        elif re.fullmatch(r'[A-Za-z]*\d+\s+[Ee]\s+[A-Za-z]*\d+', room):
+            room = re.sub(r'\s+[Ee]\s+', ' e ', room)         # duas salas: 'A1 E A6' -> 'A1 e A6'
+        else:
+            room = room.replace(' ', '')
         vagas = int(r['vagas_raw']) if re.fullmatch(r'\d+', r['vagas_raw'] or '') else 0
         if r['vagas_raw'] and not re.fullmatch(r'\d+', r['vagas_raw']) and not r['vagas_raw'] in ('-',):
             avisos.append(f'{curso} {sigla}: vagas "{r["vagas_raw"]}" não é número — usado 0')
@@ -431,7 +530,16 @@ def main():
     for cfg in conf['cursos']:
         pdf = pasta / cfg['arquivo']
         av = []
-        rows = read_pdf(pdf, cfg, av)
+        rows = read_xlsx(pdf, cfg, av) if pdf.suffix.lower() == '.xlsx' else read_pdf(pdf, cfg, av)
+        for r in rows:       # correções de erros de digitação da fonte, declaradas em cursos.json
+            novo = cfg.get('correcao_siglas', {}).get(f"{r['sigla']}|{r['disciplina']}")
+            if novo:
+                av.append(f"{cfg['curso']} {r['sigla']} ({r['disciplina']}): sigla corrigida para {novo} (erro de digitação na fonte)")
+                r['sigla'] = novo
+            t = r['_ctx'].get('turma', '')
+            if t in cfg.get('correcao_turmas', {}):
+                av.append(f"{cfg['curso']} {r['sigla']}: turma \"{t}\" corrigida para \"{cfg['correcao_turmas'][t]}\" (erro de digitação na fonte)")
+                r['_ctx']['turma'] = cfg['correcao_turmas'][t]
         fill_context(rows)
         ents = build_entries(rows, cfg, av)
         todas += ents
@@ -441,6 +549,7 @@ def main():
             per[e['period']] = per.get(e['period'], 0) + 1
         resumo.append((cfg['curso'], len(ents), per))
 
+    avisos = list(dict.fromkeys(avisos))
     keys = [e['code'] for e in todas]
     assert len(keys) == len(set(keys)), 'chaves duplicadas: ' + str({k for k in keys if keys.count(k) > 1})
 
