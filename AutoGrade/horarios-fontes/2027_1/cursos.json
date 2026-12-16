@@ -54,6 +54,11 @@
       "correcao_turmas": {
         "ECV01_T01": "ECA01_T01"
       }
+    },
+    {
+      "arquivo": "computacao.pdf",
+      "curso": "Eng. Computação",
+      "chave": "ECP"
     }
   ]
 }

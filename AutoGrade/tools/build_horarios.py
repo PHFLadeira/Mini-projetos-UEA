@@ -20,6 +20,7 @@ curso) viram linhas separadas, cada uma com seu próprio horário.
 Requer: pip install pdfplumber openpyxl   (openpyxl só é usado para arquivos .xlsx)
 """
 import argparse
+import datetime
 import json
 import re
 import sys
@@ -57,6 +58,19 @@ def up(s):
 def to_int(s, default=0):
     m = re.search(r'\d+', s or '')
     return int(m.group(0)) if m else default
+
+
+def parse_ct(s):
+    """Créditos (CT). Na planilha da Computação, "4.4.0" (total.teórico.prático) foi convertido
+    pelo Excel em data (nº de série 36620 = 04/04/2000): o dia é o total de créditos.
+    "2.1" (teórico.prático) vale 3 créditos."""
+    s = clean(s)
+    if re.fullmatch(r'3[6-9]\d{3}', s):
+        return (datetime.date(1899, 12, 30) + datetime.timedelta(days=int(s))).day
+    m = re.fullmatch(r'(\d+)\.(\d+)', s)
+    if m:
+        return int(m.group(1)) + int(m.group(2))
+    return to_int(s)
 
 
 def pad_time(t):
@@ -188,6 +202,8 @@ def read_pdf(path, cfg, avisos):
                         for i, u in enumerate(ups):
                             if 'LYCEUM' in u and 'lyceum' not in rel:
                                 rel['lyceum'] = i - s
+                        if 'lyceum' not in rel and 'sala' not in rel and 'prof' in rel:     # 'Nº Lyceum' quebrado em duas linhas
+                            rel['lyceum'] = rel['prof'] - 1
                         rel_days = {}
                         for i, c in enumerate(cells):
                             m = DAY_RX.match(c)
@@ -258,6 +274,10 @@ def read_pdf(path, cfg, avisos):
                         obs.append(mnote.group(1))
                         sigla_raw = re.sub(r'[/\s]*\([^)]*\)', '', sigla_raw)
                     sigla = sigla_raw.strip(' /')
+                    extra = re.fullmatch(r'([A-Z]{3,}\d{3,})\s+([^\d]+)', sigla)
+                    if extra:                       # anotação junto da sigla (ex.: 'ESTCMP070 VISÃO + DEEEP')
+                        sigla = extra.group(1)
+                        obs.append(clean(extra.group(2)))
                     if sigla in ('-', '—'):
                         sigla = ''
 
@@ -447,7 +467,7 @@ def build_entries(rows, cfg, avisos):
     for r in rows:
         sigla = r['sigla']
         base = sigla or slug(r['disciplina'])
-        ct, ch = to_int(r['ct_raw']), to_int(r['ch_raw'])
+        ct, ch = parse_ct(r['ct_raw']), to_int(r['ch_raw'])
         if ct > ch and ct >= 10 and 0 < ch <= 8:
             avisos.append(f'{curso} {sigla}: CT e CH estavam trocados no PDF (CT {ct}/CH {ch}) — corrigido para CT {ch}/CH {ct}')
             ct, ch = ch, ct
@@ -463,6 +483,7 @@ def build_entries(rows, cfg, avisos):
             name = f'{name} ({suffix})'
 
         prereq = re.sub(r'\b([A-Z]{3,})\s+(\d{3})\b', r'\1\2', r['prereq'])    # 'ESTEMA 701' -> 'ESTEMA701'
+        prereq = re.sub(r'(Pr[ée])- ', r'\1-', prereq)          # hífen de quebra de linha
         if set(prereq) <= set('*') or prereq == '-':
             if prereq.startswith('*'):
                 avisos.append(f'{curso} {sigla}: pré-requisito veio como "{prereq}" no PDF — deixado em branco')
@@ -502,7 +523,7 @@ def build_entries(rows, cfg, avisos):
             'ct': ct, 'ch': ch, 'vagas': vagas, 'room': room,
             'prereq': prereq,
             'professor': r['professor'],
-            'lyceum': r['lyceum'],
+            'lyceum': re.sub(r'^LYCEUM\s+', '', r['lyceum']),      # cabeçalho quebrado junto do nº
             'schedule': r['schedule'],
             'obs': '; '.join(obs),
             'reserva': r['reserva'],
