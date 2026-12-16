@@ -59,6 +59,12 @@
       "arquivo": "computacao.pdf",
       "curso": "Eng. Computação",
       "chave": "ECP"
+    },
+    {
+      "arquivo": "eletronica.xlsx",
+      "curso": "Eng. Eletrônica",
+      "chave": "EEN",
+      "codigo": "EST30MEEN"
     }
   ]
 }

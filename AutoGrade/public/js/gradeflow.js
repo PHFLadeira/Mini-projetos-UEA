@@ -32,7 +32,7 @@ window.save = gfSave;
 // Versão dos dados de horário. Ao TROCAR os horários do semestre (novos PDFs /
 // disciplines.json), mude este valor: o navegador de quem já usou o site descarta
 // os horários antigos guardados (disciplinas, seleção, prioridades, cores).
-var GF_DATA_EPOCH = '2027-1-turmas-d';
+var GF_DATA_EPOCH = '2027-1-turmas-e';
 
 function loadSaved() {
   try {
@@ -469,6 +469,8 @@ function _gfFinishLoad(count, statusBar) {
       var cv = document.getElementById('view-consulta');
       if(cv && cv.classList.contains('active')) renderConsulta();
     }
+    var mv = document.getElementById('view-matriculadas');
+    if(mv && mv.classList.contains('active') && typeof renderMatriculadas === 'function') renderMatriculadas();
   }
   if(statusBar) {
     if(count > 0) {

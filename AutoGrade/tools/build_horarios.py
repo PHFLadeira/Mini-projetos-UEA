@@ -309,7 +309,7 @@ def read_pdf(path, cfg, avisos):
 def read_xlsx(path, cfg, avisos):
     """Planilha .xlsx exportada do Lyceum: mesmo layout do PDF, mas lida célula a célula."""
     import openpyxl
-    wb = openpyxl.load_workbook(path)
+    wb = openpyxl.load_workbook(path, data_only=True)      # fórmulas (ex.: =$N$11) viram o valor
     ws = next((w for w in wb.worksheets if any(
         up(str(c.value)) in ('SIGLA', 'CODIGO') for row in w.iter_rows(max_row=30) for c in row if c.value)), wb.worksheets[0])
 
@@ -367,7 +367,11 @@ def read_xlsx(path, cfg, avisos):
             if 'prof' not in cols and 'lyceum' in cols:      # sub-cabeçalho sem 'NOME' (optativas)
                 cols['prof'] = cols['lyceum'] + 1
             continue
-        if cols is None or not SIGLA_RX.fullmatch(val(r, cols['sigla'])) or not val(r, cols['disc']):
+        if cols is None or not val(r, cols['disc']):
+            continue
+        sig = val(r, cols['sigla'])
+        sem_sigla = not sig and any(parse_times(val(r, c, False))[0] for c in daycols.values())    # disciplina sem código
+        if not (SIGLA_RX.fullmatch(sig) or sem_sigla):
             continue
 
         schedule, bad = [], []
@@ -484,20 +488,22 @@ def build_entries(rows, cfg, avisos):
 
         prereq = re.sub(r'\b([A-Z]{3,})\s+(\d{3})\b', r'\1\2', r['prereq'])    # 'ESTEMA 701' -> 'ESTEMA701'
         prereq = re.sub(r'(Pr[ée])- ', r'\1-', prereq)          # hífen de quebra de linha
-        if set(prereq) <= set('*') or prereq == '-':
+        if set(prereq) <= set('*') or prereq in ('-', '_'):
             if prereq.startswith('*'):
                 avisos.append(f'{curso} {sigla}: pré-requisito veio como "{prereq}" no PDF — deixado em branco')
             prereq = ''
         room = r['sala']
         if not room or room in ('-',) or up(room) == 'SEM SALA':
             room = '?'
-        elif re.fullmatch(r'[A-Za-z]*\d+\s+[Ee]\s+[A-Za-z]*\d+', room):
-            room = re.sub(r'\s+[Ee]\s+', ' e ', room)         # duas salas: 'A1 E A6' -> 'A1 e A6'
+        elif re.fullmatch(r'[A-Za-z]*\d+\s+(?:[Ee]\s+)?[A-Za-z]+\d+', room):
+            room = re.sub(r'\s+(?:[Ee]\s+)?', ' e ', room)    # duas salas: 'A1 E A6' / 'D3 A28' -> 'A1 e A6'
         else:
             room = room.replace(' ', '')
         vagas = int(r['vagas_raw']) if re.fullmatch(r'\d+', r['vagas_raw'] or '') else 0
         if r['vagas_raw'] and not re.fullmatch(r'\d+', r['vagas_raw']) and not r['vagas_raw'] in ('-',):
             avisos.append(f'{curso} {sigla}: vagas "{r["vagas_raw"]}" não é número — usado 0')
+        if not sigla:
+            avisos.append(f'{curso}: "{name}" veio sem sigla na fonte')
         for b in r['_bad']:
             avisos.append(f'{curso} {sigla}: horário não reconhecido ({b}) — ignorado')
 

@@ -34,6 +34,8 @@ window.shellSwitch = function(tab) {
   var tabEl = document.getElementById(tabId);
   if(view) view.classList.add('active');
   if(tabEl) tabEl.classList.add('active');
+  // Matriculadas e Consulta também usam os horários: carrega sem exigir passar pelo Montador
+  if((tab === 'matriculadas' || tab === 'consulta') && typeof autoLoadPDFs === 'function') autoLoadPDFs();
   if(tab === 'matriculadas') {
     if(typeof renderMatriculadas === 'function') renderMatriculadas();
   }
