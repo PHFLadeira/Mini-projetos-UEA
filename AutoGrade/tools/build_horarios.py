@@ -569,6 +569,11 @@ def main():
                 r['_ctx']['turma'] = cfg['correcao_turmas'][t]
         fill_context(rows)
         ents = build_entries(rows, cfg, av)
+        for e in ents:       # campos que o PDF não entrega (célula mesclada/deslocada), declarados em cursos.json
+            fix = cfg.get('correcao_campos', {}).get(e['sigla'])
+            if fix:
+                e.update(fix)
+                av.append(f"{cfg['curso']} {e['sigla']}: preenchido manualmente conforme o PDF — " + ', '.join(f'{k}={v}' for k, v in fix.items()))
         todas += ents
         avisos += av
         per = {}

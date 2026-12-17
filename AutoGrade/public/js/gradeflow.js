@@ -32,7 +32,7 @@ window.save = gfSave;
 // Versão dos dados de horário. Ao TROCAR os horários do semestre (novos PDFs /
 // disciplines.json), mude este valor: o navegador de quem já usou o site descarta
 // os horários antigos guardados (disciplinas, seleção, prioridades, cores).
-var GF_DATA_EPOCH = '2027-1-turmas-e';
+var GF_DATA_EPOCH = '2027-1-turmas-f';
 
 function loadSaved() {
   try {

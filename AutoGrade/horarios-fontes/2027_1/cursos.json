@@ -65,6 +65,59 @@
       "curso": "Eng. Eletrônica",
       "chave": "EEN",
       "codigo": "EST30MEEN"
+    },
+    {
+      "arquivo": "producao.pdf",
+      "curso": "Eng. de Produção",
+      "chave": "EPR",
+      "codigo": "EST12MPRD",
+      "correcao_campos": {
+        "ESTEPR005": {
+          "turma": "EPR05_T01",
+          "curriculo": "EPR_2021",
+          "grade": "EPR_2021"
+        },
+        "ESTEPR0053": {
+          "turma": "EPR05_T01",
+          "curriculo": "EPR_2021",
+          "grade": "EPR_2021"
+        },
+        "ESTEPR0051": {
+          "turma": "EPR05_T01",
+          "curriculo": "EPR_2021",
+          "grade": "EPR_2021"
+        },
+        "ESTEEL056": {
+          "turma": "EPR05_T01",
+          "curriculo": "EPR_2021",
+          "grade": "EPR_2021"
+        },
+        "ESTBAS049": {
+          "turma": "EPR05_T01",
+          "curriculo": "EPR_2021",
+          "grade": "EPR_2021"
+        },
+        "ESTEPR0050": {
+          "turma": "EPR05_T01",
+          "curriculo": "EPR_2021",
+          "grade": "EPR_2021",
+          "room": "A8"
+        },
+        "ESTBAS023": {
+          "turma": "EPR05_T01",
+          "curriculo": "EPR_2014",
+          "grade": "EPR_2014"
+        },
+        "ESTEPR015": {
+          "turma": "EPR05_T01",
+          "curriculo": "EPR_2014",
+          "grade": "EPR_2014"
+        },
+        "ESTEPR023": {
+          "curriculo": "EPR_2014",
+          "grade": "EPR_2014"
+        }
+      }
     }
   ]
 }

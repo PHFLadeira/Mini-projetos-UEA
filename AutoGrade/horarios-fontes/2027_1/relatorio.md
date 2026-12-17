@@ -1,4 +1,4 @@
-# Horários 2027/1 — 375 turmas
+# Horários 2027/1 — 416 turmas
 
 - **Eng. Elétrica**: 54 turmas — 1º: 8, 3º: 8, 5º: 11, 7º: 7, 9º: 5, Optativa: 6, Fora de Período: 9
 - **Eng. Mecânica**: 38 turmas — 1º: 8, 3º: 7, 5º: 7, 7º: 7, 9º: 4, Optativa: 3, Fora de Período: 2
@@ -9,8 +9,9 @@
 - **Eng. Controle e Automação**: 52 turmas — 1º: 8, 3º: 9, 5º: 9, 7º: 6, 9º: 4, Optativa: 5, Fora de Período: 11
 - **Eng. Computação**: 39 turmas — 1º: 8, 3º: 9, 5º: 8, 7º: 4, 9º: 4, Optativa: 1, Fora de Período: 5
 - **Eng. Eletrônica**: 44 turmas — 1º: 8, 3º: 8, 5º: 7, 7º: 6, 9º: 6, Fora de Período: 5, Optativa: 4
+- **Eng. de Produção**: 41 turmas — 1º: 8, 3º: 8, 5º: 8, 7º: 6, 9º: 3, Optativa: 1, Fora de Período: 7
 
-## Avisos (13)
+## Avisos (22)
 
 - Eng. Elétrica: "EXTENSÃO DISCIPLINAR I" veio sem sigla na fonte
 - Eng. Mecânica ESTEME018: CT e CH estavam trocados no PDF (CT 60/CH 4) — corrigido para CT 4/CH 60
@@ -25,3 +26,12 @@
 - Eng. Computação UEA001: sem horário no PDF
 - Eng. Computação ESTX008: sem horário no PDF
 - Eng. Eletrônica: "PROPAGAÇÃO E ANTENAS PARA SISTEMAS EMBARCADOS" veio sem sigla na fonte
+- Eng. de Produção ESTEPR005: preenchido manualmente conforme o PDF — turma=EPR05_T01, curriculo=EPR_2021, grade=EPR_2021
+- Eng. de Produção ESTEPR0053: preenchido manualmente conforme o PDF — turma=EPR05_T01, curriculo=EPR_2021, grade=EPR_2021
+- Eng. de Produção ESTEPR0051: preenchido manualmente conforme o PDF — turma=EPR05_T01, curriculo=EPR_2021, grade=EPR_2021
+- Eng. de Produção ESTEEL056: preenchido manualmente conforme o PDF — turma=EPR05_T01, curriculo=EPR_2021, grade=EPR_2021
+- Eng. de Produção ESTBAS049: preenchido manualmente conforme o PDF — turma=EPR05_T01, curriculo=EPR_2021, grade=EPR_2021
+- Eng. de Produção ESTEPR0050: preenchido manualmente conforme o PDF — turma=EPR05_T01, curriculo=EPR_2021, grade=EPR_2021, room=A8
+- Eng. de Produção ESTBAS023: preenchido manualmente conforme o PDF — turma=EPR05_T01, curriculo=EPR_2014, grade=EPR_2014
+- Eng. de Produção ESTEPR015: preenchido manualmente conforme o PDF — turma=EPR05_T01, curriculo=EPR_2014, grade=EPR_2014
+- Eng. de Produção ESTEPR023: preenchido manualmente conforme o PDF — curriculo=EPR_2014, grade=EPR_2014
