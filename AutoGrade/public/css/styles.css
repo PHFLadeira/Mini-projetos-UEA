@@ -211,7 +211,9 @@ input::placeholder,textarea::placeholder{color:var(--text3);}
 .grid-tbl{display:grid;gap:1px;background:var(--border);border-radius:var(--r);overflow:hidden;}
 .gh{background:var(--bg3);padding:7px 4px;font-size:11px;font-weight:500;color:var(--text2);text-align:center;}
 .gt{background:var(--bg3);padding:5px 6px;font-size:9px;color:var(--text3);text-align:right;line-height:1.3;}
-.gc{background:var(--bg2);min-height:28px;position:relative;overflow:hidden;}
+.gt-end{display:block;font-size:8px;color:var(--text3);opacity:.7;}
+.gt-end:before{content:'até ';}
+.gc{background:var(--bg2);min-height:34px;position:relative;overflow:hidden;}
 .gevent{position:absolute;inset:1px;border-radius:3px;padding:2px 3px;font-size:8px;font-weight:600;overflow:hidden;cursor:pointer;line-height:1.3;}
 .gevent:hover{opacity:.85;}
 .gevent.cf-ev{outline:2px solid var(--red);outline-offset:-1px;}

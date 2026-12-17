@@ -30,7 +30,7 @@ from pathlib import Path
 import pdfplumber
 
 ROOT = Path(__file__).resolve().parent.parent
-DAYS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb']
+DAYS = ['Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sab']
 
 PERIOD_RX = r'(\d+)\s*[º°o]\s*PER[ÍI]ODO'
 OPT_RX = r'DISCIPLINAS?\s+OPTATIVAS?|\bOPTATIVAS?\b'
@@ -210,9 +210,9 @@ def read_pdf(path, cfg, avisos):
                             if m:
                                 rel_days[DAYS[int(m.group(1)) - 2]] = i - s
                             elif up(c).startswith('SAB'):
-                                rel_days['Sáb'] = i - s
-                        if 'Sáb' not in rel_days and hdr_sab is not None:
-                            rel_days['Sáb'] = hdr_sab
+                                rel_days['Sab'] = i - s
+                        if 'Sab' not in rel_days and hdr_sab is not None:
+                            rel_days['Sab'] = hdr_sab
                         continue
 
                     # títulos dentro da tabela
@@ -361,7 +361,7 @@ def read_xlsx(path, cfg, avisos):
             for c, u in labels.items():
                 m = DAY_RX.match(u)
                 if m: daycols[DAYS[int(m.group(1)) - 2]] = c
-                elif u.startswith('SAB'): daycols['Sáb'] = c
+                elif u.startswith('SAB'): daycols['Sab'] = c
                 elif u in ('NOME', 'OBSERVACAO'): cols['prof'] = c
                 elif 'LYCEUM' in u: cols['lyceum'] = c
             if 'prof' not in cols and 'lyceum' in cols:      # sub-cabeçalho sem 'NOME' (optativas)

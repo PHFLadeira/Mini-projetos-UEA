@@ -32,7 +32,7 @@ window.save = gfSave;
 // Versão dos dados de horário. Ao TROCAR os horários do semestre (novos PDFs /
 // disciplines.json), mude este valor: o navegador de quem já usou o site descarta
 // os horários antigos guardados (disciplinas, seleção, prioridades, cores).
-var GF_DATA_EPOCH = '2027-1-turmas-f';
+var GF_DATA_EPOCH = '2027-1-turmas-g';
 // Enquanto o esquema de códigos das turmas (SIGLA~CHAVE) for o mesmo, uma troca de
 // epoch NÃO apaga as escolhas do usuário (seleção, prioridades, cores, disciplinas
 // digitadas à mão): só descarta os horários baixados, que são recarregados do servidor.
@@ -1010,7 +1010,8 @@ function renderGrade() {
     var result = [];
     for(var i = 0; i < ALL_SLOTS.length; i++) {
       var sl = ALL_SLOTS[i];
-      if(gfT2m(sl[0]) >= s && gfT2m(sl[1]) <= e) result.push(sl);
+      // bloco que se sobrepõe ao horário da aula (cobre também horários fora do padrão, ex.: 18:00-21:30)
+      if(gfT2m(sl[0]) < e && gfT2m(sl[1]) > s) result.push(sl);
     }
     if(!result.length) result.push([start, end]);
     return result;
@@ -1047,7 +1048,8 @@ function renderGrade() {
   activeDays.forEach(function(d){ prevDisc[d] = null; });
   activeSlots.forEach(function(sl){
     var key = sl[0] + '|' + sl[1];
-    var tc = document.createElement('div'); tc.className = 'gt'; tc.textContent = sl[0]; grid.appendChild(tc);
+    var tc = document.createElement('div'); tc.className = 'gt';
+    tc.innerHTML = sl[0] + '<span class="gt-end">' + sl[1] + '</span>'; grid.appendChild(tc);
     activeDays.forEach(function(day){
       var cell = document.createElement('div'); cell.className = 'gc';
       var discsHere = (occupied[key] && occupied[key][day]) ? occupied[key][day] : [];
@@ -1070,7 +1072,7 @@ function renderGrade() {
           ev.style.opacity = '0.75'; ev.style.borderTop = 'none'; ev.style.borderRadius = '0 0 3px 3px';
           ev.innerHTML = '<span style="font-size:8px;opacity:0.6;">&#9660;</span>';
         } else {
-          var words = d.name.split(' '); ev.textContent = words.slice(0, 3).join(' ');
+          ev.textContent = d.name;
         }
         ev.title = d.name + '\n' + gfLabel(d) + (d.professor ? '\n' + d.professor : '') + '\n' + d.schedule.filter(function(s){ return s.day===day; }).map(function(s){ return s.start+'-'+s.end; }).join(', ') + '\nSala: ' + d.room;
         (function(disc){ ev.onclick = function(e){ e.stopPropagation(); showDetail(disc); }; })(d);
