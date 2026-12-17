@@ -33,11 +33,26 @@ window.save = gfSave;
 // disciplines.json), mude este valor: o navegador de quem já usou o site descarta
 // os horários antigos guardados (disciplinas, seleção, prioridades, cores).
 var GF_DATA_EPOCH = '2027-1-turmas-f';
+// Enquanto o esquema de códigos das turmas (SIGLA~CHAVE) for o mesmo, uma troca de
+// epoch NÃO apaga as escolhas do usuário (seleção, prioridades, cores, disciplinas
+// digitadas à mão): só descarta os horários baixados, que são recarregados do servidor.
+var GF_KEEP_PREFIX = '2027-1-turmas';
 
 function loadSaved() {
   try {
-    if(localStorage.getItem('gf_epoch') !== GF_DATA_EPOCH) {
-      ['gf_d','gf_s','gf_p','gf_c'].forEach(function(k){ localStorage.removeItem(k); });
+    var oldEpoch = localStorage.getItem('gf_epoch');
+    if(oldEpoch !== GF_DATA_EPOCH) {
+      var keep = !!oldEpoch && oldEpoch.indexOf(GF_KEEP_PREFIX) === 0;
+      var manual = [];
+      if(keep) {
+        try {
+          manual = (JSON.parse(localStorage.getItem('gf_d') || '[]') || [])
+            .filter(function(d){ return d && !d.sigla; }); // sem sigla = digitada à mão
+        } catch(e) { manual = []; }
+      }
+      var drop = keep ? ['gf_d'] : ['gf_d','gf_s','gf_p','gf_c'];
+      drop.forEach(function(k){ localStorage.removeItem(k); });
+      if(keep && manual.length) localStorage.setItem('gf_d', JSON.stringify(manual));
       localStorage.setItem('gf_epoch', GF_DATA_EPOCH);
     }
   } catch(e) {}
@@ -508,6 +523,11 @@ window.autoLoadPDFs = async function(force) {
           if(src.schedulesByCourse) d.schedulesByCourse = src.schedulesByCourse;
           if(src.periodsByCourse)   d.periodsByCourse   = src.periodsByCourse;
         });
+        // Remove da seleção turmas que deixaram de existir nos horários novos
+        var existentes = {};
+        S.disciplines.forEach(function(d){ existentes[d.code] = true; });
+        Object.keys(S.selected).forEach(function(k){ if(!existentes[k]) delete S.selected[k]; });
+        if(typeof detectConflicts === 'function') detectConflicts();
         _gfFinishLoad(added, statusBar);
         return; // não precisa parsear PDFs
       }
