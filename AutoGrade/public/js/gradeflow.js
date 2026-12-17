@@ -801,7 +801,26 @@ function renderDiscList() {
   if(somePeriodsOff && activePeriods.length > 0) {
     discs = discs.filter(function(d){ return activePeriods.indexOf(d.period) !== -1; });
   }
+  var noCfEl = document.getElementById('pref-nocf');
+  if(noCfEl && noCfEl.classList.contains('on')) {
+    var fixas = selDiscs();
+    discs = discs.filter(function(d){
+      if(S.selected[d.code]) return true;
+      return !fixas.some(function(o){ return gfOverlap(d, o); });
+    });
+  }
   var selCH = selDiscs().reduce(function(a,d){ return a + d.ch; }, 0);
+  var nAtivos = 0;
+  if(activeTurnos.length < 3) nAtivos++;
+  if(activeDias.length !== 5 || activeDias.indexOf('Sab') !== -1) nAtivos++;
+  if(someCourseOff) nAtivos++;
+  if(somePeriodsOff) nAtivos++;
+  if(noCfEl && noCfEl.classList.contains('on')) nAtivos++;
+  if(!schedOnly) nAtivos++;
+  if(chMax !== 300) nAtivos++;
+  var fa = document.getElementById('flt-active'); if(fa) fa.textContent = nAtivos ? '· ' + nAtivos + ' ativo(s)' : '';
+  var cntEl = document.getElementById('disc-count');
+  if(cntEl) cntEl.textContent = discs.length + ' de ' + S.disciplines.length + ' turma(s)';
   if(!discs.length) {
     list.innerHTML = '<div class="empty"><div class="empty-icon">&#128269;</div><p>Nenhuma disciplina encontrada</p>' +
       (search ? '<small>Tente outro termo de busca</small>' : '') + '</div>';
@@ -898,6 +917,29 @@ function toggleDisc(code) {
 }
 window.toggleDisc = toggleDisc;
 
+// true se as duas turmas têm algum horário sobreposto
+function gfOverlap(a, b) {
+  for(var ai = 0; ai < a.schedule.length; ai++) {
+    for(var bi = 0; bi < b.schedule.length; bi++) {
+      var sa = a.schedule[ai], sb = b.schedule[bi];
+      if(sa.day !== sb.day) continue;
+      if(gfT2m(sa.start) < gfT2m(sb.end) && gfT2m(sb.start) < gfT2m(sa.end)) return true;
+    }
+  }
+  return false;
+}
+
+// volta todos os filtros da lista "Todas" ao padrão
+window.gfClearFilters = function() {
+  var se = document.getElementById('disc-search'); if(se) se.value = '';
+  [].slice.call(document.querySelectorAll('[data-pref="turno"]')).forEach(function(b){ b.classList.add('on'); });
+  [].slice.call(document.querySelectorAll('[data-pref="dias"]')).forEach(function(b){ b.classList.toggle('on', b.dataset.val !== 'Sab'); });
+  var nc = document.getElementById('pref-nocf'); if(nc) nc.classList.remove('on');
+  var ps = document.getElementById('pref-sched'); if(ps) ps.classList.add('on');
+  S.courseFilter = {}; S.periodFilter = {};
+  renderDiscList();
+};
+
 function detectConflicts() {
   S.conflicts = [];
   var sel = selDiscs();
@@ -935,7 +977,7 @@ function updateGFStats() {
   var setText = function(id, val){ var el = document.getElementById(id); if(el) el.textContent = val; };
   setText('st-tot', sel.length); setText('st-ch', ch);
   setText('st-days', Object.keys(daysSet).length); setText('st-cf', nc);
-  setText('nv-d', sel.length); setText('nv-h', ch);
+  setText('nv-d', sel.length); setText('nv-h', ch); setText('sbn-sel', sel.length);
   var badge = document.getElementById('cf-badge');
   var navCf = document.getElementById('nv-cf-wrap');
   if(nc > 0) {
@@ -1189,7 +1231,7 @@ window.confirmClearGF = function() {
   ['gf_d','gf_s','gf_p','gf_c'].forEach(function(k){ localStorage.removeItem(k); });
   _autoLoaded = false;
   var fl = document.getElementById('file-list'); if(fl) fl.innerHTML = '';
-  gfRenderAll(); sbGo('upload'); showGFToast('Tudo limpo!');
+  gfRenderAll(); sbGo('discs'); showGFToast('Tudo limpo!');
   if(typeof autoLoadPDFs === 'function') autoLoadPDFs();
 };
 
@@ -1204,7 +1246,7 @@ function showGFToast(msg, isErr) {
 window.toast = showGFToast;
 
 window.sbGo = function(tab) {
-  ['upload','discs','prefs','prio'].forEach(function(t){
+  ['upload','discs','avail','sel'].forEach(function(t){
     var sb = document.getElementById('sb-'+t); var sbt = document.getElementById('sbt-'+t);
     if(sb) sb.classList.add('hidden'); if(sbt) sbt.classList.remove('active');
   });

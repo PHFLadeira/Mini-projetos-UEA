@@ -149,6 +149,7 @@ function renderAvailableSidebar() {
   if(!available.length) {
     list.innerHTML = '<div class="avail-empty">Importe seu histórico na aba<br>Grade Curricular para ver<br>as matérias disponíveis</div>';
     if(subTitle) subTitle.textContent = 'Nenhuma ainda';
+    var nAv0 = document.getElementById('sbn-avail'); if(nAv0) nAv0.textContent = '0';
     return;
   }
 
@@ -193,12 +194,21 @@ function renderAvailableSidebar() {
             '<span class="avail-tag t-per">' + sub.period + 'º</span>' +
             '<span class="avail-tag">' + sub.code + '</span>' +
             (found && found.course !== gradeCourseName() ? '<span class="avail-tag" title="Turma de outro curso">' + escAvail(found.course) + '</span>' : '') +
-            (sections.length > 1 ? '<span class="avail-tag" title="Outras turmas desta matéria na aba Disciplinas">+' + (sections.length - 1) + ' turma(s)</span>' : '') +
+            (sections.length > 1 ? '<span class="avail-tag" title="Ver todas as turmas desta matéria" data-sigla="' + escAvail(sub.code) + '">+' + (sections.length - 1) + ' turma(s)</span>' : '') +
             (hasSched
               ? '<span class="avail-tag t-sched">' + escAvail(schedText) + '</span>'
               : '<span class="avail-tag t-none">Sem horário</span>') +
           '</div>' +
         '</div>';
+
+      var moreTag = el.querySelector('[data-sigla]');
+      if(moreTag) moreTag.onclick = function(ev) {
+        ev.stopPropagation();
+        var se = document.getElementById('disc-search');
+        if(se) se.value = moreTag.getAttribute('data-sigla');
+        if(typeof sbGo === 'function') sbGo('discs');
+        if(typeof renderDiscList === 'function') renderDiscList();
+      };
 
       el.onclick = function() {
         if(!found) {
@@ -216,7 +226,8 @@ function renderAvailableSidebar() {
     });
   });
 
-  if(subTitle) subTitle.textContent = available.length + ' matéria(s) disponíveis';
+  if(subTitle) subTitle.textContent = available.length + ' matéria(s) que você pode cursar';
+  var nAv = document.getElementById('sbn-avail'); if(nAv) nAv.textContent = available.length;
   if(typeof updateSmartBadge === 'function') updateSmartBadge();
 }
 window.renderAvailableSidebar = renderAvailableSidebar;

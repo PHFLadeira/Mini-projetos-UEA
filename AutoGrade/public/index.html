@@ -147,22 +147,6 @@
 
   <div style="display:flex;flex:1;min-height:0;overflow:hidden;">
 
-    <!-- Available subjects sidebar -->
-    <div class="avail-sidebar">
-      <div class="avail-header">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:3px;">
-          <div class="avail-title">Matérias Disponíveis</div>
-          <button class="bridge-btn bb-p hidden" id="bridge-auto-btn" onclick="autoSchedule()" style="font-size:10px;padding:3px 8px;border-radius:6px;flex-shrink:0;">⚡ Auto</button>
-        </div>
-        <div class="avail-sub" id="avail-sub">Nenhuma ainda</div>
-      </div>
-      <div class="avail-list" id="avail-list">
-        <div class="avail-empty">
-          Importe seu histórico na<br>aba <b style="color:#9a9bff">Grade Curricular</b><br>para ver o que você pode<br>cursar este semestre
-        </div>
-      </div>
-    </div>
-
     <!-- GradeFlow main area -->
     <div class="mont-container">
 
@@ -184,14 +168,15 @@
         <!-- Sidebar -->
         <aside class="sidebar">
           <div class="sb-tabs">
-            <div class="sb-tab active" id="sbt-upload" onclick="sbGo('upload')"><span class="sb-icon">&#128193;</span>PDFs</div>
-            <div class="sb-tab" id="sbt-discs" onclick="sbGo('discs')"><span class="sb-icon">&#128218;</span>Disciplinas</div>
-            <div class="sb-tab" id="sbt-prefs" onclick="sbGo('prefs')"><span class="sb-icon">&#9881;</span>Filtros</div>
-            <div class="sb-tab" id="sbt-prio" onclick="sbGo('prio')"><span class="sb-icon">&#127942;</span>Prio.</div>
+            <div class="sb-tab active" id="sbt-discs" onclick="sbGo('discs')">Todas</div>
+            <div class="sb-tab" id="sbt-avail" onclick="sbGo('avail')">Disponíveis <span class="sb-n" id="sbn-avail">0</span></div>
+            <div class="sb-tab" id="sbt-sel" onclick="sbGo('sel')">Escolhidas <span class="sb-n" id="sbn-sel">0</span></div>
+            <div class="sb-tab sb-add" id="sbt-upload" onclick="sbGo('upload')" title="Adicionar horário (PDF ou digitar manualmente)">+ Horário</div>
           </div>
 
-          <!-- PDFs tab -->
-          <div class="sb-body" id="sb-upload">
+          <!-- Adicionar horário (PDF / manual) -->
+          <div class="sb-body hidden" id="sb-upload">
+            <div class="sb-back" onclick="sbGo('discs')">&larr; Voltar para as matérias</div>
             <div class="upload-zone" id="upzone"
                  onclick="document.getElementById('fin').click()"
                  ondragover="event.preventDefault();this.classList.add('drag')"
@@ -243,56 +228,62 @@
             </div>
           </div>
 
-          <!-- Disciplinas tab -->
-          <div class="sb-body hidden" id="sb-discs">
+          <!-- Todas as turmas (busca + filtros + lista) -->
+          <div class="sb-body" id="sb-discs">
             <div class="fg" style="margin-bottom:7px;">
-              <input type="search" id="disc-search" placeholder="Buscar nome, código ou curso..." oninput="renderDiscList()"/>
+              <input type="search" id="disc-search" placeholder="Buscar nome, código, professor ou curso..." oninput="renderDiscList()"/>
             </div>
-            <div id="course-filters" style="display:flex;flex-wrap:wrap;gap:3px;margin-bottom:5px;"></div>
-            <div id="period-filters" style="display:flex;flex-wrap:wrap;gap:3px;margin-bottom:7px;"></div>
+            <details class="flt-box" id="flt-box">
+            <summary>Filtros <span id="flt-active"></span></summary>
+            <div class="flt-row"><span class="flt-lbl">Turno</span>
+              <div class="tg on" data-pref="turno" data-val="manha" onclick="tgToggle(this)">Manhã</div>
+              <div class="tg on" data-pref="turno" data-val="tarde" onclick="tgToggle(this)">Tarde</div>
+              <div class="tg on" data-pref="turno" data-val="noite" onclick="tgToggle(this)">Noite</div>
+            </div>
+            <div class="flt-row"><span class="flt-lbl">Dias</span>
+              <div class="tg on" data-pref="dias" data-val="Seg" onclick="tgToggle(this)">Seg</div>
+              <div class="tg on" data-pref="dias" data-val="Ter" onclick="tgToggle(this)">Ter</div>
+              <div class="tg on" data-pref="dias" data-val="Qua" onclick="tgToggle(this)">Qua</div>
+              <div class="tg on" data-pref="dias" data-val="Qui" onclick="tgToggle(this)">Qui</div>
+              <div class="tg on" data-pref="dias" data-val="Sex" onclick="tgToggle(this)">Sex</div>
+              <div class="tg" data-pref="dias" data-val="Sab" onclick="tgToggle(this)">Sab</div>
+            </div>
+            <div id="course-filters" class="flt-row"></div>
+            <div id="period-filters" class="flt-row"></div>
+            <div class="flt-row">
+              <div class="tg" id="pref-nocf" onclick="this.classList.toggle('on');renderDiscList()" title="Esconde turmas que batem com o horário das matérias já escolhidas">Sem choque com minha grade</div>
+              <div class="tg on" id="pref-sched" onclick="this.classList.toggle('on');renderDiscList()" title="Esconde turmas sem horário definido">Só com horário</div>
+            </div>
+            <div class="flt-row"><span class="flt-lbl" title="Carga horária máxima por semestre: avisa quando passar">CH máx.</span>
+              <input type="range" min="30" max="600" step="15" value="300" id="ch-max" oninput="document.getElementById('ch-max-v').textContent=this.value;renderDiscList()" style="flex:1;width:auto;padding:0;"/>
+              <b id="ch-max-v" style="font-size:12px;min-width:26px;">300</b>
+              <span style="font-size:10px;color:var(--text3);">h/a</span>
+            </div>
+            </details>
+            <div class="flt-count"><span id="disc-count"></span><span class="flt-clear" onclick="gfClearFilters()">Limpar filtros</span></div>
             <div id="disc-list">
               <div class="empty"><div class="empty-icon">&#128228;</div><p>Carregue PDFs de horários</p></div>
             </div>
           </div>
 
-          <!-- Filtros tab -->
-          <div class="sb-body hidden" id="sb-prefs">
-            <div style="margin-bottom:14px;">
-              <div class="fg" style="margin-bottom:5px;"><label>Turno</label></div>
-              <div class="tg-grp">
-                <div class="tg on" data-pref="turno" data-val="manha" onclick="tgToggle(this)">Manhã</div>
-                <div class="tg on" data-pref="turno" data-val="tarde" onclick="tgToggle(this)">Tarde</div>
-                <div class="tg on" data-pref="turno" data-val="noite" onclick="tgToggle(this)">Noite</div>
+          <!-- Disponíveis (matérias do histórico) -->
+          <div class="sb-body hidden" id="sb-avail">
+            <div class="avail-header">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:6px;">
+                <div class="avail-sub" id="avail-sub">Nenhuma ainda</div>
+                <button class="bridge-btn bb-p hidden" id="bridge-auto-btn" onclick="autoSchedule()" style="font-size:10px;padding:3px 8px;border-radius:6px;flex-shrink:0;">⚡ Montar automático</button>
               </div>
             </div>
-            <div style="margin-bottom:14px;">
-              <div class="fg" style="margin-bottom:5px;"><label>Dias disponíveis</label></div>
-              <div class="tg-grp">
-                <div class="tg on" data-pref="dias" data-val="Seg" onclick="tgToggle(this)">Seg</div>
-                <div class="tg on" data-pref="dias" data-val="Ter" onclick="tgToggle(this)">Ter</div>
-                <div class="tg on" data-pref="dias" data-val="Qua" onclick="tgToggle(this)">Qua</div>
-                <div class="tg on" data-pref="dias" data-val="Qui" onclick="tgToggle(this)">Qui</div>
-                <div class="tg on" data-pref="dias" data-val="Sex" onclick="tgToggle(this)">Sex</div>
-                <div class="tg" data-pref="dias" data-val="Sab" onclick="tgToggle(this)">Sab</div>
-              </div>
-            </div>
-            <div style="margin-bottom:14px;">
-              <div class="fg" style="margin-bottom:5px;"><label>Só com horário definido</label></div>
-              <div class="tg-grp"><div class="tg on" id="pref-sched" onclick="this.classList.toggle('on');renderDiscList()">Ativo</div></div>
-            </div>
-            <div>
-              <div class="fg" style="margin-bottom:5px;"><label>CH máx. por semestre</label></div>
-              <div style="display:flex;align-items:center;gap:9px;">
-                <input type="range" min="30" max="600" step="15" value="300" id="ch-max" oninput="document.getElementById('ch-max-v').textContent=this.value;renderDiscList()" style="flex:1;"/>
-                <b id="ch-max-v" style="font-size:12px;min-width:26px;">300</b>
-                <span style="font-size:10px;color:var(--text3);">h/a</span>
+            <div class="avail-list" id="avail-list">
+              <div class="avail-empty">
+                Importe seu histórico na<br>aba <b style="color:#9a9bff">Grade Curricular</b><br>para ver o que você pode<br>cursar este semestre
               </div>
             </div>
           </div>
 
-          <!-- Prioridade tab -->
-          <div class="sb-body hidden" id="sb-prio">
-            <p style="font-size:10px;color:var(--text2);margin-bottom:10px;">Em conflito, disciplinas de maior prioridade são mantidas.</p>
+          <!-- Escolhidas (+ prioridade em caso de conflito) -->
+          <div class="sb-body hidden" id="sb-sel">
+            <p style="font-size:10px;color:var(--text2);margin-bottom:10px;">Suas matérias escolhidas. Em caso de conflito, a de maior prioridade é mantida.</p>
             <div id="prio-list"><div class="empty"><div class="empty-icon">&#127942;</div><p>Selecione disciplinas</p></div></div>
           </div>
         </aside>
